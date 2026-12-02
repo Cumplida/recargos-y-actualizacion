@@ -7,7 +7,7 @@ name = "recargos-y-actualizacion"
 version = "0.1.0"
 description = "Actualización (CFF 17-A, con el INPC) y recargos (CFF 21) de contribuciones pagadas tarde en México, con el INPC y las tasas de la Ley de Ingresos como datos con su fuente en el DOF. Sin dependencias."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Cumplida", email = "hola@cumplida.com" }]
 keywords = ["recargos", "actualizacion", "inpc", "sat", "mexico", "cff", "fiscal"]

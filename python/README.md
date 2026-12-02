@@ -2,7 +2,7 @@
 
 Actualización (artículo 17-A del CFF, con el INPC) y recargos (artículo 21) de contribuciones pagadas tarde en México.
 El INPC (julio de 2018 a octubre de 2026) y las tasas de la Ley de Ingresos (2021 a 2027) vienen como datos con su DOF.
-Sólo la biblioteca estándar; Python 3.9 o posterior.
+Sólo la biblioteca estándar; Python 3.10 o posterior.
 
 ```python
 from recargos_y_actualizacion import calcular, factor_de_actualizacion, tasa_de_recargos
