@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Si usa este software, por favor cítelo así."
+title: "recargos-y-actualizacion: actualización y recargos de contribuciones (CFF 17-A y 21)"
+abstract: "Calcula el factor de actualización con el INPC (artículo 17-A del CFF) y los recargos por mes o fracción (artículo 21), con el INPC y las tasas de la Ley de Ingresos como datos con su fuente."
+type: software
+authors:
+  - name: "Cumplida"
+    website: "https://cumplida.com"
+    email: "hola@cumplida.com"
+version: "0.1.0"
+date-released: "2026-12-01"
+license: MIT
+repository-code: "https://github.com/Cumplida/recargos-y-actualizacion"
+url: "https://cumplida.github.io/recargos-y-actualizacion/"
+keywords:
+  - "recargos"
+  - "actualización"
+  - "INPC"
+  - "CFF 17-A"
+  - "CFF 21"
+  - "México"

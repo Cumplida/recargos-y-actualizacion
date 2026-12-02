@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recargos y actualización</title>
+<meta name="description" content="Calcule la actualización con el INPC (artículo 17-A del CFF) y los recargos (artículo 21) de una contribución pagada tarde, paso a paso y con la fuente de cada dato. Todo corre en su navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #fbfbfa; --papel: #ffffff; --tinta: #1a1a19; --suave: #5f5e5a; --linea: #e4e3df;
+    --mal: #a3261b; --mal-fondo: #fbefed; --aviso: #7a5a00; --aviso-fondo: #fbf5e3; --acento: #1f3a8a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #141413; --papel: #1c1c1b; --tinta: #ecebe7; --suave: #a3a29c; --linea: #2f2f2d;
+      --mal: #f0938a; --mal-fondo: #2c1a18; --aviso: #e5c66a; --aviso-fondo: #2a2412; --acento: #9db4ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.55 Geist, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; }
+  .bajada { color: var(--suave); margin: 0 0 32px; }
+  form { display: grid; gap: 16px; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 20px; }
+  .fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+  label { display: block; font-weight: 500; font-size: 15px; margin-bottom: 6px; }
+  label small { font-weight: 400; color: var(--suave); }
+  input { width: 100%; padding: 9px 10px; font: 15px Geist, system-ui, sans-serif; color: var(--tinta);
+    background: var(--fondo); border: 1px solid var(--linea); border-radius: 7px; }
+  input:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+  #resultado { margin-top: 24px; }
+  .total { font-size: 22px; font-weight: 600; margin: 0; }
+  .total code { font: 600 22px "Geist Mono", ui-monospace, monospace; }
+  .detalle { color: var(--suave); margin: 4px 0 16px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 8px; border-bottom: 1px solid var(--linea); vertical-align: top; text-align: left; }
+  th { font-weight: 500; color: var(--suave); font-size: 14px; }
+  td.n { text-align: right; font-family: "Geist Mono", ui-monospace, monospace; white-space: nowrap; }
+  td small { display: block; color: var(--suave); font-size: 13px; }
+  td small a { color: var(--suave); }
+  tr.suma td { font-weight: 600; border-bottom: 0; }
+  h2 { font-size: 17px; font-weight: 600; margin: 28px 0 8px; }
+  ol.pasos { padding-left: 20px; margin: 0; font-size: 15px; }
+  ol.pasos li { margin-bottom: 6px; }
+  .error { color: var(--mal); background: var(--mal-fondo); padding: 10px 14px; border-radius: 8px; }
+  .aviso { color: var(--aviso); background: var(--aviso-fondo); padding: 10px 14px; border-radius: 8px; margin: 8px 0; font-size: 14px; }
+  section.que { margin-top: 48px; border-top: 1px solid var(--linea); padding-top: 24px; font-size: 15px; }
+  section.que h2 { margin-top: 0; }
+  footer { margin-top: 40px; font-size: 14px; color: var(--suave); }
+  footer a { color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Recargos y actualización</h1>
+  <p class="bajada">Para una contribución que se paga después de su fecha límite: el factor de actualización con el INPC (artículo 17-A del CFF) y los recargos por mes o fracción (artículo 21), paso a paso y con la fuente de cada dato. Todo se calcula en su navegador.</p>
+
+  <form id="forma" autocomplete="off">
+    <div class="fila">
+      <div><label for="monto">Contribución omitida <small>(pesos)</small></label><input id="monto" inputmode="decimal" value="10,000.00"></div>
+      <div><label for="limite">Fecha límite de pago</label><input type="date" id="limite" value="2026-02-17"></div>
+      <div><label for="pago">Fecha en que se paga</label><input type="date" id="pago" value="2026-11-20"></div>
+    </div>
+  </form>
+
+  <div id="resultado" aria-live="polite"></div>
+
+  <section class="que">
+    <h2>Cómo se calcula</h2>
+    <p><strong>Actualización:</strong> el factor es el INPC del mes anterior al del pago entre el INPC del mes anterior al del vencimiento, hasta el diezmilésimo (aquí se trunca en el cuarto decimal) y nunca menor a 1. Si el INPC más reciente todavía no se publica, se usa el último publicado. <strong>Recargos:</strong> un mes por cada mes o fracción desde el vencimiento; cada mes lleva la tasa de mora de su año, que es la de prórroga de la Ley de Ingresos más 50 %; se suman las tasas y se aplican al monto actualizado, hasta por cinco años. El importe a pagar se ajusta a pesos (artículo 20).</p>
+    <h2>Qué no hace</h2>
+    <p>Multas, pagos en parcialidades o diferidos (que tienen otras tasas), reducciones, ni la determinación de la fecha límite: ésa la dice la ley de cada contribución. INPC de julio de 2018 a octubre de 2026 y tasas de 2021 a 2027; fuera de eso se lo dice en vez de suponer.</p>
+  </section>
+
+  <footer>
+    Código abierto (MIT): <a href="https://github.com/Cumplida/recargos-y-actualizacion">github.com/Cumplida/recargos-y-actualizacion</a> · también como paquete para JavaScript y Python.<br>
+    Hecho por <a href="https://cumplida.com">Cumplida</a>, software para despachos contables.
+  </footer>
+</main>
+<script type="module">
+  import { calcular } from './lib/recargos-y-actualizacion.js';
+  const $ = (id) => document.getElementById(id);
+  const salida = $('resultado');
+  const mx = (n, dec = 2) => n.toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const mesLargo = (m) => `${meses[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
+
+  function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; }
+  function fila(tabla, concepto, nota, importe, clase) {
+    const tr = el('tr', clase || '');
+    const td = el('td', '', concepto);
+    if (nota) td.append(nota instanceof Node ? nota : el('small', '', nota));
+    tr.append(td, el('td', 'n', importe));
+    tabla.append(tr);
+  }
+  function fuente(linea) {
+    const s = el('small', '', `INPC de ${mesLargo(linea.mes)}: ${linea.valor} · ${linea.fuente}`);
+    if (linea.url) { s.append(document.createTextNode(' · ')); const a = el('a', '', 'DOF'); a.href = linea.url; a.rel = 'noopener'; s.append(a); }
+    return s;
+  }
+
+  function pintar() {
+    salida.replaceChildren();
+    const monto = $('monto').value.replace(/[\s$,]/g, '');
+    const fechaLimite = $('limite').value;
+    const fechaDePago = $('pago').value;
+    if (!monto || !fechaLimite || !fechaDePago) return;
+    try {
+      const r = calcular({ monto, fechaLimite, fechaDePago });
+      const t = el('p', 'total'); t.append(document.createTextNode('A pagar: $'), el('code', '', mx(r.aPagar.total, 0)));
+      salida.append(t, el('p', 'detalle', `Contribución $${mx(r.aPagar.contribucion, 0)} + actualización $${mx(r.aPagar.actualizacion, 0)} + recargos $${mx(r.aPagar.recargos, 0)}, ajustados a pesos (CFF, artículo 20).`));
+      const tabla = el('table');
+      const cab = el('tr'); cab.append(el('th', '', 'Concepto'), el('th', '', 'Importe')); tabla.append(cab);
+      fila(tabla, 'Contribución omitida', null, mx(r.contribucion));
+      const notaAct = el('div');
+      if (r.inpcAntiguo) {
+        notaAct.append(el('small', '', `Factor ${r.factor} = INPC de ${mesLargo(r.inpcReciente.mes)} / INPC de ${mesLargo(r.inpcAntiguo.mes)}`));
+        notaAct.append(fuente(r.inpcReciente), fuente(r.inpcAntiguo));
+      } else notaAct.append(el('small', '', `Factor ${r.factor}`));
+      fila(tabla, 'Actualización (CFF 17-A)', notaAct, mx(r.actualizacion));
+      const notaRec = el('div');
+      notaRec.append(el('small', '', `${r.mesesConRecargos} mes(es) o fracción; tasa acumulada ${r.tasaTotal} % sobre el monto actualizado`));
+      for (const x of r.porAnio) notaRec.append(el('small', '', `${x.meses} de ${x.anio} a ${x.tasaMensual} % mensual · ${x.fuente}`));
+      fila(tabla, 'Recargos (CFF 21)', notaRec, mx(r.recargos));
+      fila(tabla, 'Total con centavos', null, mx(r.total), 'suma');
+      salida.append(tabla);
+      for (const a of r.avisos) salida.append(el('p', 'aviso', a));
+      if (r.detalle.length) {
+        salida.append(el('h2', '', 'Meses de recargos'));
+        const ol = el('ol', 'pasos');
+        for (const d of r.detalle.slice(0, 60)) ol.append(el('li', '', `Del ${d.desde} al ${d.hasta}: ${d.tasa} %`));
+        salida.append(ol);
+      }
+    } catch (e) {
+      salida.append(el('p', 'error', e.message));
+    }
+  }
+  ['monto', 'limite', 'pago'].forEach((id) => $(id).addEventListener('input', pintar));
+  $('forma').addEventListener('submit', (e) => { e.preventDefault(); pintar(); });
+  pintar();
+</script>
+</body>
+</html>

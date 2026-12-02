@@ -1,0 +1,156 @@
+# recargos-y-actualizacion
+
+Calcula la actualización (artículo 17-A del Código Fiscal de la Federación, con el INPC) y los recargos (artículo 21)
+de una contribución que se paga después de su fecha límite, con el INPC y las tasas de la Ley de Ingresos como datos con
+su publicación en el DOF. Para el contador que presenta una declaración extemporánea o complementaria y para quien
+programa un sistema que lo hace.
+
+**Demostración en línea, sin instalar nada:**
+[cumplida.github.io/recargos-y-actualizacion](https://cumplida.github.io/recargos-y-actualizacion/). Todo corre en su
+navegador.
+
+## Uso
+
+```js
+import { calcular } from 'recargos-y-actualizacion';
+
+const r = calcular({ monto: 10000, fechaLimite: '2026-02-17', fechaDePago: '2026-11-20' });
+r.factor;        // '1.0239'
+r.recargos;      // 2119.47
+r.aPagar;        // { contribucion: 10000, actualizacion: 239, recargos: 2119, total: 12358 }
+```
+
+```python
+from recargos_y_actualizacion import calcular
+
+calcular(10000, "2026-02-17", "2026-11-20")["a_pagar"]["total"]   # 12358
+```
+
+```sh
+npx recargos-y-actualizacion calcular 10000 2026-02-17 2026-11-20
+python -m recargos_y_actualizacion inpc 2026-10        # el INPC y su nota del DOF
+npx recargos-y-actualizacion tasa 2026                  # prórroga 1.38 %, mora 2.07 %
+```
+
+Cada resultado trae el INPC usado con su DOF, la tasa de cada año con su ley, el detalle mes por mes y los `avisos`
+(INPC aún no publicado, tope de cinco años, factor menor a 1). Si falta un dato, lo dice: no lo estima. Puede pasar un
+INPC o una tasa que no estén en los datos (`inpc: { '2026-11': '…' }`, `tasasDeProrroga: { 2020: '…' }`).
+
+## Un cálculo hecho a mano
+
+Un pago provisional de ISR de enero de 2026 por **$10,000**, con fecha límite el **17 de febrero de 2026**, se paga el
+**20 de noviembre de 2026**.
+
+**1. Factor de actualización (CFF 17-A).** El periodo va de febrero (mes en que debió pagarse) a noviembre de 2026 (mes
+del pago). Se divide el INPC del mes anterior al más reciente (octubre de 2026: 147.026, DOF del 10 de noviembre de
+2026) entre el del mes anterior al más antiguo (enero de 2026: 143.588, DOF del 10 de febrero de 2026):
+
+147.026 ÷ 143.588 = 1.023943… → hasta el diezmilésimo: **1.0239**
+
+**2. Contribución actualizada.** 10,000 × 1.0239 = **$10,239.00**; la actualización es **$239.00**.
+
+**3. Meses de recargos (CFF 21).** «Por cada mes o fracción» desde el día del vencimiento: del 18 de febrero al 17 de
+marzo es el primero, y así hasta el noveno, que termina el 17 de noviembre; el pago del 20 de noviembre cae en la
+fracción del décimo. Son **10 meses**.
+
+**4. Tasa.** La Ley de Ingresos de la Federación para 2026 (artículo 11, fracción I) fija 1.38 % mensual en prórroga;
+el artículo 21 la incrementa en 50 %: 1.38 × 1.5 = **2.07 %** por mes de mora. Los diez meses caen en 2026:
+10 × 2.07 = **20.70 %**.
+
+**5. Recargos.** 10,239.00 × 20.70 % = **$2,119.47** (sobre el monto actualizado).
+
+**6. A pagar.** El artículo 20 ajusta a pesos (de 1 a 50 centavos, hacia abajo; de 51 a 99, hacia arriba): contribución
+10,000 + actualización 239 + recargos 2,119 = **$12,358**.
+
+Es el primer caso de [`casos.json`](casos.json), que las dos implementaciones corren en cada cambio.
+
+## Datos
+
+| Archivo | Qué trae | Fuente |
+| --- | --- | --- |
+| [`datos/inpc.json`](datos/inpc.json) | INPC mensual de julio de 2018 a octubre de 2026, base segunda quincena de julio de 2018 = 100, con tres decimales | INEGI, publicado en el DOF; cada mes con su nota. Los 100 valores se cotejaron el 1 de diciembre de 2026 contra el texto de su nota en dof.gob.mx |
+| [`datos/tasas-de-recargos.json`](datos/tasas-de-recargos.json) | Tasa mensual de prórroga de 2021 a 2027 (0.98 % de 2021 a 2025; 1.38 % en 2026 y 2027) | Ley de Ingresos de la Federación de cada año, fracción I del artículo de recargos, con su DOF |
+
+La tasa de mora no se guarda: se calcula con la regla del artículo 21 (más 50 %, a centésimos; la milésima de 5 o más
+sube).
+
+## Fundamento
+
+Textos leídos el 1 de diciembre de 2026 en la [Biblioteca fiscal de Cumplida](https://github.com/Cumplida/biblioteca-fiscal-mcp)
+(edición abierta, `https://mcp.cumplida.com/mcp`, herramienta `leer_disposicion`):
+
+- **CFF, artículo 17-A** (texto de la compilación vigente, última reforma DOF del 9 de abril de 2026). Primer párrafo:
+  el factor se obtiene «dividiendo el Índice Nacional de Precios al Consumidor del mes anterior al más reciente del
+  periodo entre el citado índice correspondiente al mes anterior al más antiguo de dicho periodo», sin actualizar por
+  fracciones de mes. Segundo párrafo: si el INPC del mes anterior al más reciente no se ha publicado, se aplica el
+  último publicado. Quinto párrafo: si el resultado es menor a 1, el factor es 1. Último párrafo: los factores «deberán
+  calcularse hasta el diezmilésimo».
+- **CFF, artículo 21**, texto vigente desde el 1 de enero de 2022 (DOF del 12 de noviembre de 2021). Actualización
+  desde el mes en que debió pagarse; recargos sobre el monto actualizado, sumando la tasa de cada mes; tasa de mora
+  igual a la que fija la ley más 50 %, a centésimos; «se causarán hasta por cinco años», salvo los casos del artículo
+  67; «por cada mes o fracción que transcurra a partir del día en que debió hacerse el pago».
+- **CFF, artículo 20**: el ajuste a pesos para efectuar el pago.
+- **Ley de Ingresos de la Federación** de 2021 a 2025 (artículo 8, fracción I: 0.98 %) y de 2026 y 2027 (artículo 11,
+  fracción I: 1.38 %, DOF del 7 de noviembre de 2025 y del 13 de noviembre de 2026).
+
+## Decisiones que conviene conocer
+
+- **Truncar en el cuarto decimal.** El artículo dice «hasta el diezmilésimo» y no dice si se redondea. Esta biblioteca
+  trunca, que es la lectura usual; con `redondeo: 'redondear'` redondea. La diferencia es de un diezmilésimo en el
+  factor: en $10,000, a lo más un peso.
+- **A qué año pertenece cada mes de mora.** Cada mes va del día siguiente al vencimiento (o al aniversario mensual) al
+  mismo día del mes siguiente, y toma la tasa del año en que **empieza**. Sólo importa cuando la tasa cambia de un año a
+  otro (de 1.47 % en 2025 a 2.07 % en 2026); el detalle mes por mes viene en el resultado para revisarlo.
+- **Tope de cinco años.** Se cuentan los primeros 60 meses desde el vencimiento, que es cuando dejan de causarse.
+  Con `topeDeCincoAnios: false` se calculan todos (casos del artículo 67) y se avisa.
+- **Redondeo de centavos.** El monto actualizado y los recargos se redondean al centavo; el ajuste a pesos del artículo
+  20 se hace por concepto, como se captura en una declaración.
+
+## Límites (qué no hace)
+
+- No determina la fecha límite: la da la ley de cada contribución (y, si cayó en inhábil, el artículo 12 del CFF;
+  para eso está [dias-habiles-fiscales](https://github.com/Cumplida/dias-habiles-fiscales)).
+- No calcula multas, recargos de pagos a plazos o diferidos (artículo 66 y fracción II de la Ley de Ingresos), ni
+  reducciones o condonaciones.
+- No calcula pagos parciales: si se pagó una parte, calcule sobre la diferencia (artículo 21, cuarto párrafo).
+- INPC sólo desde julio de 2018 (la base actual) y tasas desde 2021. Para fechas anteriores, pase los datos con su
+  fuente.
+- El INPC de noviembre de 2026 no estaba publicado al corte; el cálculo usa el último publicado y lo avisa, como manda
+  el artículo 17-A.
+
+## Cómo citar
+
+> Cumplida (2026). *recargos-y-actualizacion: actualización y recargos de contribuciones (CFF 17-A y 21)* (versión
+> 0.1.0). https://github.com/Cumplida/recargos-y-actualizacion
+
+También en [`CITATION.cff`](CITATION.cff).
+
+## Desarrollo
+
+```sh
+cd js && node --test
+cd python && python -m unittest discover -s tests
+python3 herramientas/sincronizar.py   # después de editar datos/: los copia a los paquetes y a docs/lib
+```
+
+Las dos versiones corren la misma batería, [`casos.json`](casos.json). Detalles en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Licencia [MIT](LICENSE).
+
+---
+
+**Hecho por [Cumplida](https://cumplida.com).** Cumplida es software de auditoría y cumplimiento fiscal para despachos
+contables de México: con la e.firma de cada cliente descarga del SAT sus CFDI y declaraciones y los concilia todos los
+días para decirle al despacho qué falta, qué no cuadra y qué riesgo tiene.
+
+---
+
+### English summary
+
+`recargos-y-actualizacion` computes the inflation adjustment (article 17-A of Mexico's Federal Tax Code, using the
+consumer price index INPC) and late-payment surcharges (article 21: monthly rate per month or fraction, the annual
+Revenue Law rate plus 50 %, capped at five years) for taxes paid after their due date. INPC values (July 2018 – October
+2026, each checked against its official gazette notice) and surcharge rates (2021–2027) ship as data with their
+sources; missing data is reported, never estimated. Includes a step-by-step worked example. Zero dependencies; npm
+package (ESM + types), Python package (standard library), CLI and an in-browser demo at
+[cumplida.github.io/recargos-y-actualizacion](https://cumplida.github.io/recargos-y-actualizacion/). MIT licensed. Made by
+[Cumplida](https://cumplida.com).
